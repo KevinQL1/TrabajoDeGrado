@@ -1,0 +1,131 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: kevin12q3
+# "app" enables Serverless Framework Dashboard features and sharing them with other Services.
+app: ejemplo-tdg
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: EjemploTDG
+
+# CONFIGURACION DE AWS LA REGION, EN QUE ENTORNO ESTA REALIZADO
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: sa-east-1
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:*
+          Resource:
+            - arn:aws:dynamodb:sa-east-1:588924165581:table/ch-channel
+            - arn:aws:dynamodb:sa-east-1:588924165581:table/ch-connections
+            - arn:aws:dynamodb:sa-east-1:588924165581:table/ch-infobip
+            - arn:aws:dynamodb:sa-east-1:588924165581:table/ch-message
+        - Effect: Allow
+          Action:
+            - ssm:PutParameter
+            - ssm:GetParameter
+          Resource:
+            - arn:aws:ssm:sa-east-1:588924165581:parameter/channel-hub/infobip/apikey/*
+
+# CREACION Y CONFIGURACION DE LAS FUNCIONES LAMBDA
+functions:
+  createChannel:
+    handler: src/channel/create.handler
+    name: createChannel
+    description: This function creates a new channel.
+    events:
+      - httpApi:
+          path: /create/channel
+          method: post
+
+  createConnection:
+    handler: src/connection/create.handler
+    name: createConnection
+    description: This function creates a new connection.
+    events:
+      - httpApi:
+          path: /create/connection
+          method: post
+
+  createOperator:
+    handler: src/operator/management/create.handler
+    name: createOperator
+    description: This function creates a new operator.
+    events:
+      - httpApi:
+          path: /create/operator
+          method: post
+
+  sendSMS:
+    handler: src/operator/sms/sendSMS.handler
+    name: sendSMS
+    description: This function sends an SMS.
+    events:
+      - httpApi:
+          path: /send/sms
+          method: post
+
+  sendWhatsapp:
+    handler: src/operator/whatsapp/sendMessage.handler
+    name: sendWhatsapp
+    description: This function sends a WhatsApp message.
+    events:
+      - httpApi:
+          path: /send/whatsapp
+          method: post
+
+# CREACION DE TABLAS EN DYNAMODB
+resources:
+  Resources:
+    ChannelTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ch-channel
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+
+    ConnectionsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ch-connections
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: user
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+          - AttributeName: user
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+
+    InfobipTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ch-infobip
+        AttributeDefinitions:
+          - AttributeName: connectionId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: connectionId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    MessageTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ch-message
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
